@@ -1,0 +1,14 @@
+[tools]
+go = "1.25"
+
+[tasks.test]
+description = "Run unit tests with race detector"
+run = "go test -race -v ./..."
+
+[tasks.build]
+description = "Build static binary"
+run = "CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o discoid ."
+
+[tasks.run]
+description = "Run locally"
+run = "go run ."
