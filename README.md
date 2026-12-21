@@ -1,7 +1,7 @@
 # discoid
 
 A zero-dependency Go HTTP service that exposes an OIDC `/userinfo` endpoint backed by Discord's OAuth2 API.
-It combines `/users/@me`, `/users/@me/guilds`, and `/users/@me/guilds/{id}/member` into standard `sub`, `preferred_username`, `name`, `email`, `email_verified`, and `groups` claims.
+It combines `/users/@me`, `/users/@me/guilds`, and `/users/@me/guilds/{id}/member` into standard `sub`, `preferred_username`, `name`, `email`, `email_verified`, `picture`, and `groups` claims.
 
 ## Endpoints
 
@@ -55,6 +55,7 @@ LISTEN_ADDR=127.0.0.1:8080 GUILDS=111111111111111111 ./discoid
   "name": "Nelly",
   "email": "nelly@discord.com",
   "email_verified": true,
+  "picture": "https://cdn.discordapp.com/avatars/80351110224678912/8342729096ea3675442027381ff50dfe.png",
   "groups": [
     "guild:111111111111111111",
     "role:111111111111111111:222222222222222222"
@@ -63,6 +64,7 @@ LISTEN_ADDR=127.0.0.1:8080 GUILDS=111111111111111111 ./discoid
 ```
 
 `name` falls back to `username` when Discord's `global_name` is empty.
+`picture` is omitted when the user has no custom Discord avatar.
 
 ## Usage
 

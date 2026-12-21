@@ -40,7 +40,7 @@ func TestUserinfoGuildsAndRoles(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/users/@me":
-			_, _ = io.WriteString(w, `{"id":"42","username":"vikings","global_name":"Odin","email":"odin@example.com","verified":true}`)
+			_, _ = io.WriteString(w, `{"id":"42","username":"vikings","global_name":"Odin","avatar":"a_deadbeef","email":"odin@example.com","verified":true}`)
 		case "/users/@me/guilds":
 			_, _ = io.WriteString(w, `[{"id":"100"},{"id":"200"}]`)
 		case "/users/@me/guilds/100/member":
@@ -79,6 +79,7 @@ func TestUserinfoGuildsAndRoles(t *testing.T) {
 				Name:              "Odin",
 				Email:             "odin@example.com",
 				EmailVerified:     true,
+				Picture:           "https://cdn.discordapp.com/avatars/42/a_deadbeef.png",
 				Groups:            []string{"guild:100", "role:100:900", "role:100:901"},
 			}
 			if !reflect.DeepEqual(got, want) {
@@ -92,7 +93,7 @@ func TestUserinfoNameFallback(t *testing.T) {
 	discord := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/users/@me":
-			_, _ = io.WriteString(w, `{"id":"7","username":"alice","global_name":"","email":"alice@example.com","verified":true}`)
+			_, _ = io.WriteString(w, `{"id":"7","username":"alice","global_name":"","avatar":null,"email":"alice@example.com","verified":true}`)
 		case "/users/@me/guilds":
 			_, _ = io.WriteString(w, `[{"id":"20"},{"id":"10"}]`)
 		case "/users/@me/guilds/10/member", "/users/@me/guilds/20/member":
@@ -114,16 +115,19 @@ func TestUserinfoNameFallback(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
 	}
-	var got userinfoResponse
-	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+	var raw map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
 		t.Fatal(err)
 	}
-	if got.Name != "alice" {
-		t.Errorf("name = %q, want alice", got.Name)
+	if _, ok := raw["picture"]; ok {
+		t.Errorf("picture claim present for null avatar: %v", raw["picture"])
 	}
-	wantGroups := []string{"guild:10", "guild:20"}
-	if !reflect.DeepEqual(got.Groups, wantGroups) {
-		t.Errorf("groups = %v, want %v", got.Groups, wantGroups)
+	if raw["name"] != "alice" {
+		t.Errorf("name = %q, want alice", raw["name"])
+	}
+	wantGroups := []any{"guild:10", "guild:20"}
+	if !reflect.DeepEqual(raw["groups"], wantGroups) {
+		t.Errorf("groups = %v, want %v", raw["groups"], wantGroups)
 	}
 }
 

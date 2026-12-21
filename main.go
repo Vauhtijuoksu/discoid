@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"slices"
@@ -20,6 +21,7 @@ import (
 const (
 	defaultListenAddr  = "127.0.0.1:8080"
 	defaultDiscordBase = "https://discord.com/api/v10"
+	discordCDNBase     = "https://cdn.discordapp.com"
 	maxResponseBytes   = 4 << 20
 	userAgent          = "discoid/1.0"
 )
@@ -40,6 +42,7 @@ type discordUser struct {
 	ID         string `json:"id"`
 	Username   string `json:"username"`
 	GlobalName string `json:"global_name"`
+	Avatar     string `json:"avatar"`
 	Email      string `json:"email"`
 	Verified   bool   `json:"verified"`
 }
@@ -58,6 +61,7 @@ type userinfoResponse struct {
 	Name              string   `json:"name"`
 	Email             string   `json:"email"`
 	EmailVerified     bool     `json:"email_verified"`
+	Picture           string   `json:"picture,omitempty"`
 	Groups            []string `json:"groups"`
 }
 
@@ -233,6 +237,11 @@ func (p *proxy) handleUserinfo(w http.ResponseWriter, r *http.Request) {
 		name = user.Username
 	}
 
+	var picture string
+	if user.Avatar != "" {
+		picture = discordCDNBase + "/avatars/" + url.PathEscape(user.ID) + "/" + url.PathEscape(user.Avatar) + ".png"
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	if err := json.NewEncoder(w).Encode(userinfoResponse{
@@ -241,6 +250,7 @@ func (p *proxy) handleUserinfo(w http.ResponseWriter, r *http.Request) {
 		Name:              name,
 		Email:             user.Email,
 		EmailVerified:     true,
+		Picture:           picture,
 		Groups:            groups,
 	}); err != nil {
 		p.logger.Error("failed to encode userinfo response", "err", err)
